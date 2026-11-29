@@ -261,7 +261,7 @@ const isCash=t=>t.m==='Cash';
 function lastCheck(){return S.checks.length?S.checks.reduce((a,b)=>b.ts>a.ts?b:a):null}
 function cashInHand(){const after=S.txns.filter(isCash);
   const ids=new Set(after.map(t=>t.id));
-  return sum(after.filter(t=>t.t==='i'))-sum(after.filter(t=>t.t==='e'))-sum(S.saves.filter(s=>ids.has(s.tx)))}
+  return sum(after.filter(t=>t.t==='i'))-sum(S.saves.filter(s=>ids.has(s.tx)))}
 const saveOf=id=>S.saves.find(s=>s.tx===id);
 function savNow(){if(!S.sav)return null;const after=S.txns.filter(t=>t.ts>S.sav.ts);return S.sav.amt+sum(after.filter(t=>t.t==='i'))-sum(after.filter(t=>t.t==='e'))}
 const fSaved=id=>S.fx.filter(x=>x.f===id).reduce((a,x)=>a+x.a,0);
@@ -303,7 +303,7 @@ $('exAdd').onclick=()=>entrySheet('e');
 
 function rFlow(){
   $('cih').textContent=sinr(cashInHand());
-  $('cihNote').textContent='Cash received, minus spent and saved';
+  $('cihNote').textContent='Cash received, minus what went to Savings';
   const dt=S.txns.filter(t=>t.d===day),ri=sum(dt.filter(t=>t.t==='i'));
   const isT=day===today();$('rcvL').textContent=isT?'Received today':'Received';$('rcv').textContent=inr(ri);
   $('quick').innerHTML=quick().map((q,i)=>`<button class="qb" data-q="${i}">${esc(q.n)} <span class="num">${inr(q.a)}</span></button>`).join('');

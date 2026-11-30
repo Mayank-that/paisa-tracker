@@ -252,7 +252,7 @@ function applyObj(j){try{
   S.sav=j.sav&&isFinite(+j.sav.amt)?{amt:+j.sav.amt,ts:+j.sav.ts||0}:null;
   S.checks=Array.isArray(j.checks)?j.checks.filter(c=>isFinite(+c.amt)):[];
   S.quick=Array.isArray(j.quick)?j.quick:null;
-  S.saves=(Array.isArray(j.saves)?j.saves:[]).filter(s=>s&&s.id&&+s.a>0).map(s=>({id:String(s.id),a:+s.a,n:String(s.n||'General'),d:String(s.d||today()),tx:s.tx?String(s.tx):'',ts:+s.ts||0}))}catch(e){}}
+  S.saves=(Array.isArray(j.saves)?j.saves:[]).filter(s=>s&&s.id&&+s.a>0).map(s=>({id:String(s.id),a:+s.a,n:String(s.n||'General'),d:String(s.d||today()),tx:s.tx?String(s.tx):'',src:String(s.src||''),ts:+s.ts||0}))}catch(e){}}
 function save(){if(mode==='cloud'){queueCloud();return}try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){toast('Could not save on this phone')}}
 const quick=()=>S.quick||DEF_QUICK;
 
@@ -317,28 +317,31 @@ function rSav(){
   $('svBy').innerHTML=bars(by)||'<div class="lbl">Nothing saved yet. Tap <b>+ Add your funds</b> and choose <b>Slice</b>, it goes straight here.</div>';
   const list=S.saves.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.ts-a.ts);
   $('svList').innerHTML=list.length?'<div class="list">'+list.map(s=>{const t=S.txns.find(x=>x.id===s.tx);
-    return `<div class="sv" data-e="${esc(s.id)}" style="cursor:pointer"><span class="ic i">${esc(s.n.slice(0,2))}</span><span style="min-width:0"><div class="t" style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.n)}</div><div class="lbl">${esc(dayLabel(s.d))}${t?' · from '+esc(t.c)+' '+inr(t.a):''}</div></span><span style="display:flex;align-items:center;gap:2px"><span class="num in">+${inr(s.a)}</span><button class="x" data-s="${esc(s.id)}" aria-label="Remove">×</button></span></div>`}).join('')+'</div>':'';
+    return `<div class="sv" data-e="${esc(s.id)}" style="cursor:pointer"><span class="ic i">${esc(s.n.slice(0,2))}</span><span style="min-width:0"><div class="t" style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.n)}</div><div class="lbl">${esc(dayLabel(s.d))}${srcOf(s)?' · from '+esc(srcOf(s)):''}</div></span><span style="display:flex;align-items:center;gap:2px"><span class="num in">+${inr(s.a)}</span><button class="x" data-s="${esc(s.id)}" aria-label="Remove">×</button></span></div>`}).join('')+'</div>':'';
 }
 $('svAdd').onclick=()=>{openSheet(`<h3>Add to savings</h3>
   <label class="amt g"><span>₹</span><input id="vA" inputmode="decimal" placeholder="0" aria-label="Amount"></label><div class="err" id="vErr"></div>
+  <div class="lbl">Where did it come from?</div><div class="chips" id="vS">${chips(CAT_IN,'')}</div>
   <label class="f">What is it for? (optional)<input id="vF" maxlength="24" placeholder="e.g. Bike, Emergency" list="vList"></label>
   <datalist id="vList">${[...new Set(S.saves.map(s=>s.n))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <label class="f">Date<input id="vD" type="date" max="${today()}" value="${today()}"></label>
-  <div class="btns"><button type="button" class="save g" id="vSave">Add to savings</button></div>`);focusLater('vA');
+  <div class="btns"><button type="button" class="save g" id="vSave">Add to savings</button></div>`);focusLater('vA');let vsrc='';bindChips($('vS'),v=>vsrc=v);
   $('vSave').onclick=()=>{const a=num($('vA').value);if(!(a>0)||a>1e10){$('vErr').textContent='Enter an amount';return}
-    const s={id:uid(),a:Math.round(a*100)/100,n:($('vF').value.trim()||'General').slice(0,24),d:$('vD').value||today(),tx:'',ts:Date.now()};
+    const s={id:uid(),a:Math.round(a*100)/100,n:($('vF').value.trim()||'General').slice(0,24),d:$('vD').value||today(),tx:'',src:vsrc,ts:Date.now()};
     S.saves.push(s);save();closeSheet();render();toast(inr(s.a)+' added to savings',()=>{S.saves=S.saves.filter(x=>x!==s);save();render()})}};
+function srcOf(s){const t=s.tx&&S.txns.find(x=>x.id===s.tx);return s.src||(t?t.c:'')}
 function editSave(s){const names=[...new Set(['Slice','Savings',...S.saves.map(x=>x.n)])];let arm=false;
   openSheet(`<h3>Edit saving</h3>
   <label class="amt g"><span>₹</span><input id="zA" inputmode="decimal" value="${s.a}" aria-label="Amount"></label><div class="err" id="zErr"></div>
+  <div class="lbl">Where did it come from?</div><div class="chips" id="zS">${chips(CAT_IN,srcOf(s))}</div>
   <div class="lbl">What is it for?</div><div class="chips" id="zC">${chips(names,s.n)}</div>
   <label class="f">Or type a name<input id="zN" maxlength="24" value="${esc(s.n)}"></label>
   <label class="f">Date<input id="zD" type="date" max="${today()}" value="${esc(s.d)}"></label>
   <div class="btns"><button type="button" class="ghost red" id="zDel">Delete</button><button type="button" class="save g" id="zSave">Save</button></div>`);
-  bindChips($('zC'),v=>{$('zN').value=v});
+  let zsrc=srcOf(s);bindChips($('zS'),v=>zsrc=v);bindChips($('zC'),v=>{$('zN').value=v});
   $('zDel').onclick=()=>{if(!arm){arm=true;$('zDel').textContent='Tap again';return}S.saves=S.saves.filter(x=>x!==s);save();closeSheet();render();toast('Removed from savings',()=>{S.saves.push(s);save();render()})};
   $('zSave').onclick=()=>{const a=num($('zA').value);if(!(a>0)||a>1e10){$('zErr').textContent='Enter an amount';return}
-    const old={...s};s.a=Math.round(a*100)/100;s.n=($('zN').value.trim()||'Savings').slice(0,24);s.d=$('zD').value||s.d;
+    const old={...s};s.a=Math.round(a*100)/100;s.n=($('zN').value.trim()||'Savings').slice(0,24);s.d=$('zD').value||s.d;s.src=zsrc;
     const t=s.tx&&S.txns.find(x=>x.id===s.tx);if(t&&t.c==='Slice'){t.a=s.a;t.d=s.d}
     save();closeSheet();render();toast('Saving updated',()=>{Object.assign(s,old);if(t&&t.c==='Slice'){t.a=old.a;t.d=old.d}save();render()})}}
 $('svList').onclick=e=>{const r=e.target.closest('.sv');const b=e.target.closest('.x');

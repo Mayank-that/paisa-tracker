@@ -152,8 +152,6 @@ h2{font-size:15px;font-weight:600;margin:24px 2px 10px;display:flex;justify-cont
         <button class="bigbtn rcv" id="bRcv" style="height:44px;padding:0 18px;font-size:15px;border-radius:12px;flex:none">+ Add your funds</button></div>
       </div>
     </section>
-    <h2>Quick add <button class="link" id="qEdit">Edit</button></h2>
-    <div class="quick" id="quick"></div>
     <h2 id="dayH">Today</h2>
     <div id="dayList"></div>
   </main>
@@ -167,6 +165,8 @@ h2{font-size:15px;font-weight:600;margin:24px 2px 10px;display:flex;justify-cont
         <div style="border:0;padding:0"><span class="lbl" id="exML">This month</span><b class="num" id="exMon">₹0</b></div>
         <button class="bigbtn spd" id="exAdd" style="height:44px;padding:0 18px;font-size:15px;border-radius:12px;flex:none;background:var(--acc);color:#fff">+ Add expense</button></div></div>
     </section>
+    <h2>Quick add <button class="link" id="qEdit">Edit</button></h2>
+    <div class="quick" id="quick"></div>
     <h2>Where it went</h2><div class="cats o" id="exCats"></div>
     <h2 id="exH">Today</h2><div id="exList"></div>
   </main>
@@ -292,6 +292,7 @@ function render(){
   $('dlabel').textContent=cur==='sav'?monLabel(month):dayLabel(day);
   if(cur==='flow')rFlow();else if(cur==='exp')rExp();else rSav()}
 function rExp(){
+  $('quick').innerHTML=quick().map((q,i)=>`<button class="qb" data-q="${i}">${esc(q.n)} <span class="num">${inr(q.a)}</span></button>`).join('');
   const isT=day===today(),dt=S.txns.filter(t=>t.t==='e'&&t.d===day),mo=S.txns.filter(t=>t.t==='e'&&t.d.slice(0,7)===day.slice(0,7));
   $('exL').textContent=isT?'Spent today':'Spent on '+dayLabel(day);$('exDay').textContent=inr(sum(dt));
   $('exML').textContent=monLabel(day.slice(0,7));$('exMon').textContent=inr(sum(mo));
@@ -304,9 +305,8 @@ $('exAdd').onclick=()=>entrySheet('e');
 function rFlow(){
   $('cih').textContent=sinr(cashInHand());
   $('cihNote').textContent='Cash received, minus what went to Savings';
-  const dt=S.txns.filter(t=>t.d===day),ri=sum(dt.filter(t=>t.t==='i'));
+  const dt=S.txns.filter(t=>t.d===day&&t.t==='i'),ri=sum(dt);
   const isT=day===today();$('rcvL').textContent=isT?'Received today':'Received';$('rcv').textContent=inr(ri);
-  $('quick').innerHTML=quick().map((q,i)=>`<button class="qb" data-q="${i}">${esc(q.n)} <span class="num">${inr(q.a)}</span></button>`).join('');
   $('dayH').textContent=isT?'Today':dayLabel(day);
   $('dayList').innerHTML=dt.length?`<div class="list">${dt.sort((a,b)=>b.ts-a.ts).map(txRow).join('')}</div>`:'<div class="list"><div class="empty">Nothing yet. Tap <b>+ Add your funds</b> to add cash you got.</div></div>';
 }

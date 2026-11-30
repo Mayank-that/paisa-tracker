@@ -364,7 +364,7 @@ function entrySheet(type,tx){let t=tx?tx.t:type,c=tx?tx.c:(t==='i'?'Parents':'Fo
     <label class="amt ${t==='i'?'g':''}"><span>₹</span><input id="eAmt" inputmode="decimal" placeholder="0" aria-label="Amount" value="${tx?tx.a:''}"></label>
     <div class="err" id="eErr"></div>
     <div class="lbl">${t==='i'?'Where did it come from?':'What was it for?'}</div>
-    <div class="chips" id="eCats">${chips(t==='i'?CAT_IN:CAT_OUT,c)}</div>
+    <div class="chips" id="eCats">${chips(t==='i'?[...CAT_IN,'Last option']:CAT_OUT,c)}</div>
     <div class="two"><label class="f">Date<input id="eDate" type="date" max="${today()}" value="${tx?tx.d:day}"></label>
     <label class="f">Paid with<select id="eMode">${MODES.map(m=>`<option${(tx?tx.m:'Cash')===m?' selected':''}>${m}</option>`).join('')}</select></label></div>
     <label class="f">Note (optional)<input id="eNote" maxlength="60" placeholder="${t==='i'?'e.g. Pocket money':'e.g. Chai with friends'}" value="${tx?esc(tx.n):''}"></label>
